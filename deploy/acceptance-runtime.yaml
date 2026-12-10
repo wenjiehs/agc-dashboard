@@ -1,0 +1,98 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: dashboard-acceptance-runtime
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: code-reviewer-runtime-report
+  labels:
+    dashboard.agc.cloud.tencent.com/managed: "true"
+    dashboard.agc.cloud.tencent.com/record: runtime-status
+data: {}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: dashboard-acceptance-runtime
+rules:
+  - apiGroups: [""]
+    resources: [configmaps]
+    verbs: [list]
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [code-reviewer-binding, code-reviewer-runtime-report]
+    verbs: [get]
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [code-reviewer-runtime-report]
+    verbs: [update]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: dashboard-acceptance-runtime
+subjects:
+  - kind: ServiceAccount
+    name: dashboard-acceptance-runtime
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: dashboard-acceptance-runtime
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: code-reviewer-acceptance
+  labels:
+    dashboard.agc.cloud.tencent.com/agent: code-reviewer
+    app.kubernetes.io/version: v1
+spec:
+  serviceAccountName: dashboard-acceptance-runtime
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65532
+    fsGroup: 65532
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: fixture
+      image: mirror.ccs.tencentyun.com/library/busybox:1.36.1
+      command: [sh, -ec]
+      args:
+        - while [ ! -x /runner/acceptance-agent ]; do sleep 1; done; exec /runner/acceptance-agent
+      env:
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: POD_UID
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.uid
+        - name: BINDING_NAME
+          value: code-reviewer-binding
+        - name: REPORT_NAME
+          value: code-reviewer-runtime-report
+      resources:
+        requests:
+          cpu: 25m
+          memory: 32Mi
+        limits:
+          memory: 128Mi
+      securityContext:
+        readOnlyRootFilesystem: true
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: [ALL]
+      volumeMounts:
+        - name: runner
+          mountPath: /runner
+  volumes:
+    - name: runner
+      emptyDir: {}

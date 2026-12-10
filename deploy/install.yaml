@@ -1,0 +1,118 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: agc-dashboard
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: agc-dashboard-reader
+rules:
+  - apiGroups: [""]
+    resources: [configmaps, events, persistentvolumeclaims, pods, resourcequotas, serviceaccounts, services]
+    verbs: [get, list, watch]
+  - apiGroups: [apps]
+    resources: [deployments, daemonsets, replicasets, statefulsets]
+    verbs: [get, list, watch]
+  - apiGroups: [batch]
+    resources: [jobs]
+    verbs: [get, list, watch]
+  - apiGroups: [discovery.k8s.io]
+    resources: [endpointslices]
+    verbs: [get, list, watch]
+  - apiGroups: [networking.k8s.io]
+    resources: [ingresses, networkpolicies]
+    verbs: [get, list, watch]
+  - apiGroups: [metrics.k8s.io]
+    resources: [pods]
+    verbs: [get, list]
+  - apiGroups: [agc.cloud.tencent.com]
+    resources: [agents, podsnapshots, podrestores]
+    verbs: [get, list, watch]
+  - apiGroups: [agents.kruise.io, agents.x-k8s.io, extensions.agents.x-k8s.io]
+    resources: [sandboxes, sandboxsets, sandboxtemplates, sandboxclaims, sandboxwarmpools]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: agc-dashboard-reader
+subjects:
+  - kind: ServiceAccount
+    name: agc-dashboard
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: agc-dashboard-reader
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agc-dashboard
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: agc-dashboard
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: agc-dashboard
+    spec:
+      serviceAccountName: agc-dashboard
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: dashboard
+          image: agc-dashboard:local
+          imagePullPolicy: IfNotPresent
+          args: [--in-cluster, --namespace=$(POD_NAMESPACE), --web-auth-file=/var/run/dashboard-auth/password]
+          env:
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+          ports:
+            - name: http
+              containerPort: 7842
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: dashboard-auth
+              mountPath: /var/run/dashboard-auth
+              readOnly: true
+      volumes:
+        - name: dashboard-auth
+          secret:
+            secretName: agc-dashboard-web-auth
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agc-dashboard
+spec:
+  selector:
+    app.kubernetes.io/name: agc-dashboard
+  ports:
+    - name: http
+      port: 7842
+      targetPort: http

@@ -1,0 +1,76 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: catalog-model-review-pro-v1
+  labels:
+    dashboard.agc.cloud.tencent.com/managed: "true"
+    dashboard.agc.cloud.tencent.com/record: capability
+immutable: true
+data:
+  spec.json: |
+    {
+      "kind": "model", "name": "review-pro", "version": "v1",
+      "description": "代码审查模型路由", "model": "review-pro", "fallback": "review-fast",
+      "serviceRef": "model-gateway", "credentialRef": "model-auth"
+    }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: catalog-tool-run-linter-v1
+  labels:
+    dashboard.agc.cloud.tencent.com/managed: "true"
+    dashboard.agc.cloud.tencent.com/record: capability
+immutable: true
+data:
+  spec.json: |
+    {"kind": "tool", "name": "run-linter", "version": "v1", "description": "调用当前环境的代码检查工具"}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: catalog-skill-review-v1
+  labels:
+    dashboard.agc.cloud.tencent.com/managed: "true"
+    dashboard.agc.cloud.tencent.com/record: capability
+immutable: true
+data:
+  spec.json: |
+    {
+      "kind": "skill", "name": "secure-review", "version": "v1", "entry": "SKILL.md",
+      "requires": [{"kind": "tool", "name": "run-linter", "version": "v1"}]
+    }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: catalog-mcp-repository-v1
+  labels:
+    dashboard.agc.cloud.tencent.com/managed: "true"
+    dashboard.agc.cloud.tencent.com/record: capability
+immutable: true
+data:
+  spec.json: |
+    {
+      "kind": "mcp", "name": "repository", "version": "v1", "transport": "streamable-http",
+      "serviceRef": "repository-mcp", "tools": ["get_pull_request"]
+    }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: code-reviewer-binding
+  labels:
+    dashboard.agc.cloud.tencent.com/managed: "true"
+    dashboard.agc.cloud.tencent.com/record: binding
+data:
+  spec.json: |
+    {
+      "agent": "code-reviewer", "revision": 1,
+      "items": [
+        {"alias": "primary", "asset": {"kind": "model", "name": "review-pro", "version": "v1"}},
+        {"alias": "lint", "asset": {"kind": "tool", "name": "run-linter", "version": "v1"}},
+        {"alias": "review", "asset": {"kind": "skill", "name": "secure-review", "version": "v1"}},
+        {"alias": "repository", "asset": {"kind": "mcp", "name": "repository", "version": "v1"}, "allowedTools": ["get_pull_request"]}
+      ]
+    }

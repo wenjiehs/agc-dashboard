@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AGC Dashboard</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="product"><span class="mark" aria-hidden="true">◈</span><strong>AGC Dashboard</strong></div>
+    <div class="connection"><span id="connection" class="status" role="status">正在连接</span><code id="context"></code></div>
+  </header>
+  <div class="workspace">
+    <aside class="sidebar">
+      <nav aria-label="主导航">
+        <div class="nav-label">Agent</div>
+        <button data-view="agents" aria-current="page">Agent 总览</button>
+        <button data-view="issues">异常队列</button>
+        <div class="nav-label">共享能力</div>
+        <button data-view="catalog">能力目录</button>
+        <div class="nav-label">运行环境</div>
+        <button data-view="instances">运行实例</button>
+        <button data-view="pools">模板与沙箱池</button>
+        <button data-view="recovery">快照与工作区</button>
+        <div class="nav-label">集群</div>
+        <button data-view="capacity">容量与放置</button>
+        <button data-view="performance">启动性能</button>
+        <button data-view="network">网络与接入</button>
+        <button data-view="resources">资源与权限</button>
+        <button data-view="history">观察记录</button>
+        <button data-view="acceptance">验收与操作</button>
+      </nav>
+      <div class="identity" id="identity"></div>
+    </aside>
+    <main id="main">
+      <div class="page-title">
+        <div><h1 id="title" tabindex="-1">Agent 总览</h1><p id="intro">正在查询 Kubernetes API</p></div>
+        <div class="toolbar">
+          <button id="create-probe" type="button" hidden>新建 Cube 验收实例</button>
+          <button id="refresh" type="button">刷新</button>
+        </div>
+      </div>
+      <div id="main-status" class="notice" hidden></div>
+      <div class="toolbar">
+        <label class="sr-only" for="search">搜索当前视图</label>
+        <input id="search" type="search" placeholder="搜索名称、会话 ID 或命名空间">
+        <label class="sr-only" for="catalog-kind">能力类型</label>
+        <select id="catalog-kind" hidden>
+          <option value="">所有能力类型</option>
+          <option value="model">模型</option>
+          <option value="tool">工具</option>
+          <option value="skill">Skills</option>
+          <option value="mcp">MCP</option>
+        </select>
+        <label class="sr-only" for="namespace">命名空间</label>
+        <select id="namespace"><option value="">所有已读取命名空间</option></select>
+      </div>
+      <div class="content">
+        <section id="results" aria-label="对象列表"></section>
+        <section id="detail" aria-label="对象详情"><div class="empty">连接后可选择对象查看详情</div></section>
+      </div>
+    </main>
+  </div>
+  <dialog id="change-dialog" aria-labelledby="change-title">
+    <div class="page-title">
+      <div><h2 id="change-title">配置变更</h2><p id="change-context"></p></div>
+      <form method="dialog"><button type="submit">关闭</button></form>
+    </div>
+    <form id="change-form">
+      <label class="edit-label" for="change-input">变更内容</label>
+      <textarea id="change-input" spellcheck="false" rows="11"></textarea>
+      <div class="toolbar">
+        <button type="submit">预览差异</button>
+        <button type="button" id="change-submit" disabled>提交到 Kubernetes</button>
+      </div>
+    </form>
+    <section id="change-result" role="status"></section>
+  </dialog>
+</body>
+</html>
